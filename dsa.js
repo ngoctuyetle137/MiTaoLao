@@ -2,7 +2,7 @@
  * UTC2Hand - DSA Core Engine (Cấu trúc Dữ liệu & Giải thuật Tự Xây Dựng)
  * Đáp ứng 100% tài liệu yêu cầu:
  * 1. Trie + Max-Heap: Autocomplete O(k) & gợi ý từ khóa phổ biến
- * 2. AVL Tree & Segment Tree: Range Query lọc giá O(log N + K)
+ * 2. AVL Tree: Range Query lọc giá O(log N + K)
  * 3. Graph + BFS: Đề xuất sản phẩm tương tự
  * 4. KD-Tree (2D) & Dijkstra: Tìm kiếm láng giềng gần nhất (KNN) & đường đi ngắn nhất Campus UTC2
  * 5. Queue (FIFO): Hàng đợi xử lý tin nhắn & gói tin
@@ -245,37 +245,6 @@ class AVLTree {
         };
         traverse(this.root);
         return list;
-    }
-}
-
-// ==========================================
-// 2B. SEGMENT TREE (CÂY PHÂN ĐOẠN) - LỌC THEO TẦNG GIÁ CỐ ĐỊNH
-// Phân chia: [0, 50k], [50k, 200k], [200k, 500k], [> 500k]
-// ==========================================
-class SegmentTree {
-    constructor() {
-        this.buckets = {
-            tier1: [], // 0 - 50k (Sinh viên tiết kiệm)
-            tier2: [], // 50k - 200k (Sách vở, giáo trình, đồ gia dụng nhỏ)
-            tier3: [], // 200k - 500k (Bàn ghế, quạt điện, máy tính bỏ túi)
-            tier4: []  // > 500k (Xe đạp, linh kiện điện tử xịn)
-        };
-    }
-
-    clear() {
-        this.buckets = { tier1: [], tier2: [], tier3: [], tier4: [] };
-    }
-
-    insert(product) {
-        const p = product.price;
-        if (p <= 50000) this.buckets.tier1.push(product);
-        else if (p <= 200000) this.buckets.tier2.push(product);
-        else if (p <= 500000) this.buckets.tier3.push(product);
-        else this.buckets.tier4.push(product);
-    }
-
-    queryTier(tierKey) {
-        return this.buckets[tierKey] || [];
     }
 }
 
@@ -744,7 +713,6 @@ class PostDoublyLinkedList {
 window.UTC2_DSA = {
     TrieWithHeap,
     AVLTree,
-    SegmentTree,
     RecommendationGraph,
     KDTree,
     CampusGraph,
