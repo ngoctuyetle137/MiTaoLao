@@ -405,6 +405,7 @@ class AppController {
         this.avl = new window.UTC2_DSA.AVLTree();
         this.msgQueue = new window.UTC2_DSA.MessageQueue();
         this.postDLL = new window.UTC2_DSA.PostDoublyLinkedList();
+        this.recGraph = new window.UTC2_DSA.RecommendationGraph();
 
         // Kênh BroadcastChannel đồng bộ đa tab Realtime
         if (typeof BroadcastChannel !== 'undefined') {
@@ -1922,6 +1923,7 @@ class AppController {
     rebuildDSACache() {
         this.avl = new window.UTC2_DSA.AVLTree();
         this.postDLL = new window.UTC2_DSA.PostDoublyLinkedList();
+        this.recGraph = new window.UTC2_DSA.RecommendationGraph();
 
         // CHỈ NẠP CÁC BÀI ĐÃ ĐƯỢC ADMIN DUYỆT (LOẠI BỎ PENDING VÀ REJECTED)
         const approvedPosts = this.products.filter(p => p.status !== 'pending' && p.status !== 'rejected');
@@ -1944,7 +1946,9 @@ class AppController {
             words.forEach(w => this.trie.insert(w, p.id, 5));
             this.avl.insert(p);
             this.postDLL.insertFront(p);
+            this.recGraph.addProduct(p);
         });
+        this.recGraph.buildEdges();
     }
 
     saveProducts() {
@@ -6148,11 +6152,64 @@ function openCheckoutModal(productId) {
         }
     }
 
+    renderBfsRecommendations(item.id);
+
     const modal = document.getElementById('checkoutOrderModal');
-    if (modal) modal.classList.add('active');
+    if (modal) {
+        modal.classList.add('active');
+        const card = modal.querySelector('.checkout-modal-card');
+        if (card) card.scrollTop = 0;
+    }
     if (window.sound) window.sound.playClick();
 }
 window.openCheckoutModal = openCheckoutModal;
+
+function renderBfsRecommendations(productId) {
+    const sectionEl = document.getElementById('modalBfsRecommendationsSection');
+    const listEl = document.getElementById('modalBfsRecommendationsList');
+    if (!sectionEl || !listEl) return;
+
+    if (!window.app || !window.app.recGraph) {
+        sectionEl.style.display = 'none';
+        return;
+    }
+
+    const recs = window.app.recGraph.getRecommendations(productId, 3);
+    if (!recs || recs.length === 0) {
+        sectionEl.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+    }
+
+    listEl.innerHTML = '';
+    recs.forEach(p => {
+        const card = document.createElement('div');
+        card.style.cssText = 'border:1px solid #e2e8f0; border-radius:10px; padding:8px; background:#f8fafc; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:border-color 0.15s, background 0.15s;';
+        card.onmouseenter = () => { card.style.borderColor = '#0284c7'; card.style.background = '#f0f9ff'; };
+        card.onmouseleave = () => { card.style.borderColor = '#e2e8f0'; card.style.background = '#f8fafc'; };
+        card.onclick = () => openCheckoutModal(p.id);
+
+        const img = document.createElement('img');
+        img.src = p.imageUrl || '';
+        img.alt = p.title || '';
+        img.style.cssText = 'width:100%; height:76px; object-fit:cover; border-radius:6px; background:#e2e8f0;';
+
+        const title = document.createElement('div');
+        title.textContent = p.title || '';
+        title.style.cssText = 'font-size:12px; font-weight:700; color:#0f172a; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;';
+
+        const price = document.createElement('div');
+        price.textContent = `${formatNumber(p.price || 0)} đ`;
+        price.style.cssText = 'font-size:12px; font-weight:800; color:#ea580c; margin-top:auto;';
+
+        card.appendChild(img);
+        card.appendChild(title);
+        card.appendChild(price);
+        listEl.appendChild(card);
+    });
+
+    sectionEl.style.display = 'block';
+}
 
 function closeCheckoutModal() {
     const modal = document.getElementById('checkoutOrderModal');
